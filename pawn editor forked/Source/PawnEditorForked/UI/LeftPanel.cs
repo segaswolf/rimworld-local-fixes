@@ -258,6 +258,15 @@ public static partial class PawnEditor
             {
                 var pawn = new Pawn();
                 SaveLoadUtility.LoadItem(pawn, p => AddPawn(p, category).HandleResult(), typePostfix: category.ToString());
+            }),
+            new("PawnEditor.Add.SavedStable".Translate(category.Label()), delegate
+            {
+                var pawn = new Pawn();
+                SaveLoadUtility.LoadItem(pawn, p =>
+                {
+                    var stableClone = CreateStableDuplicateOrSelf(p);
+                    AddPawn(stableClone, category).HandleResult();
+                }, typePostfix: category.ToString());
             })
         };
 
@@ -289,6 +298,9 @@ public static partial class PawnEditor
     {
         return new ConditionalInfo(CanUsePoints(addedPawn), new SuccessInfo(() =>
         {
+            if (!Pregame && selectedFaction != null && addedPawn.Faction != selectedFaction)
+                addedPawn.SetFaction(selectedFaction);
+
             if (Pregame)
                 if (category == PawnCategory.Humans)
                 {
@@ -300,9 +312,35 @@ public static partial class PawnEditor
                     StartingThingsManager.AddPawn(category, addedPawn);
                 }
             else
+            {
                 addedPawn.teleporting = true;
-            Find.WorldPawns.PassToWorld(addedPawn, PawnDiscardDecideMode.KeepForever);
-            addedPawn.teleporting = false;
+                var spawned = false;
+                if (category == PawnCategory.Humans && selectedFaction == Faction.OfPlayer && Find.CurrentMap != null)
+                {
+                    try
+                    {
+                        GenSpawn.Spawn(addedPawn, CellFinder.RandomCell(Find.CurrentMap), Find.CurrentMap);
+                        try
+                        {
+                            addedPawn.Notify_Teleported();
+                            addedPawn.drawer?.renderer?.SetAllGraphicsDirty();
+                        }
+                        catch
+                        {
+                        }
+                        spawned = true;
+                    }
+                    catch
+                    {
+                        spawned = false;
+                    }
+                }
+
+                if (!spawned)
+                    Find.WorldPawns.PassToWorld(addedPawn, PawnDiscardDecideMode.KeepForever);
+                addedPawn.teleporting = false;
+            }
+
             PawnList.UpdateCache(selectedFaction, category);
 
             TabWorker_AnimalMech.Notify_PawnAdded(category);

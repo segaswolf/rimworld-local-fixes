@@ -12,6 +12,8 @@ namespace PawnEditor;
 
 public static partial class SaveLoadUtility
 {
+    private static readonly Dictionary<int, int> compatibilitySeedByThingId = new();
+
     public static void Notify_DeepSaved(object __0)
     {
         if (!currentlyWorking) return;
@@ -54,9 +56,25 @@ public static partial class SaveLoadUtility
             // Only remap those when the current parent is a Thing to avoid touching unrelated int fields.
             if (isThingIdLabel && Scribe.loader.curParent is not Thing)
                 return true;
+
             Find.UniqueIDsManager.wasLoaded = true;
 
-            value = Scribe.loader.curParent switch
+            if (isThingIdLabel && Scribe.loader.curParent is Pawn loadedPawn)
+            {
+                var loadedThingId = value;
+                if (ReferenceEquals(loadedPawn, currentItem) && currentItem is Pawn existingPawn && existingPawn.thingIDNumber > 0)
+                {
+                    value = existingPawn.thingIDNumber;
+                    compatibilitySeedByThingId.Remove(value);
+                    return true;
+                }
+
+                value = Find.UniqueIDsManager.GetNextThingID();
+                RegisterCompatibilitySeed(value, loadedThingId);
+                return true;
+            }
+
+            var nextId = Scribe.loader.curParent switch
             {
                 Hediff => Find.UniqueIDsManager.GetNextHediffID(),
                 Lord => Find.UniqueIDsManager.GetNextLordID(),
@@ -70,18 +88,61 @@ public static partial class SaveLoadUtility
                 Job => Find.UniqueIDsManager.GetNextJobID(),
                 Gene => Find.UniqueIDsManager.GetNextGeneID(),
                 Battle => Find.UniqueIDsManager.GetNextBattleID(),
+                Ability => TryInvokeUniqueIdMethod("GetNextAbilityID"),
                 Thing => Find.UniqueIDsManager.GetNextThingID(),
                 _ => -1
             };
 
-            if (value == -1)
+            if (nextId <= 0)
             {
-                Log.Error($"Unrecognized item in ID reassignment: {Scribe.loader.curParent}");
+                Log.Warning($"[PawnEditor] Unrecognized item in ID reassignment: {Scribe.loader.curParent}. Keeping loaded value {value}.");
                 return true;
             }
+
+            value = nextId;
         }
 
         return true;
+    }
+
+    private static int TryInvokeUniqueIdMethod(string methodName)
+    {
+        var method = AccessTools.Method(typeof(UniqueIDsManager), methodName, Type.EmptyTypes);
+        if (method == null) return -1;
+        try
+        {
+            return (int)method.Invoke(Find.UniqueIDsManager, Array.Empty<object>());
+        }
+        catch
+        {
+            return -1;
+        }
+    }
+
+    private static void RegisterCompatibilitySeed(int pawnThingId, int loadedThingId)
+    {
+        if (pawnThingId <= 0 || loadedThingId <= 0 || pawnThingId == loadedThingId) return;
+        compatibilitySeedByThingId[pawnThingId] = loadedThingId;
+    }
+
+    public static int GetCompatibilitySeedThingId(Thing thing)
+    {
+        if (thing is not Pawn pawn) return thing?.thingIDNumber ?? -1;
+        var id = pawn.thingIDNumber;
+        return compatibilitySeedByThingId.TryGetValue(id, out var seed) ? seed : id;
+    }
+
+    public static IEnumerable<CodeInstruction> UseCompatibilitySeedInCompatibilityWith(IEnumerable<CodeInstruction> instructions)
+    {
+        var thingIdField = AccessTools.Field(typeof(Thing), nameof(Thing.thingIDNumber));
+        var replacement = AccessTools.Method(typeof(SaveLoadUtility), nameof(GetCompatibilitySeedThingId));
+        foreach (var instruction in instructions)
+        {
+            if (instruction.LoadsField(thingIdField))
+                yield return new CodeInstruction(OpCodes.Call, replacement);
+            else
+                yield return instruction;
+        }
     }
 
     public static void AssignCurrentPawn(Pawn __instance)

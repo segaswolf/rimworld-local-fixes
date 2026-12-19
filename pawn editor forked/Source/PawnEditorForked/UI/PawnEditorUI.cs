@@ -231,23 +231,23 @@ public static partial class PawnEditor
             Map map = null;
             Rot4 rot = default;
             ThingOwner parent = null;
+            Faction originalFaction = null;
             yield return new SaveLoadItem<Pawn>("PawnEditor.Selected".Translate() + " " + "PawnEditor.Pawn".Translate().ToLower(), selectedPawn, new()
             {
-                LoadLabel = "PawnEditor.LoadPawn".Translate(),
+                LoadLabel = "PawnEditor.LoadPawnReplace".Translate(),
                 TypePostfix = selectedCategory.ToString(),
                 PrepareLoad = pawn =>
                 {
+                    originalFaction = pawn.Faction;
                     if (pawn.Spawned)
                     {
                         pos = pawn.Position;
                         rot = pawn.Rotation;
                         map = pawn.Map;
-                        pawn.DeSpawn();
                     }
                     else if (pawn.SpawnedOrAnyParentSpawned)
                     {
                         parent = pawn.holdingOwner;
-                        pawn.holdingOwner.Remove(pawn);
                     }
 
                     if (Pregame) Find.GameInitData.startingPossessions.Remove(pawn);
@@ -255,7 +255,17 @@ public static partial class PawnEditor
                 OnLoad = pawn =>
                 {
                     if (map != null)
+                    {
                         GenSpawn.Spawn(pawn, pos, map, rot, WipeMode.VanishOrMoveAside, true);
+                        try
+                        {
+                            pawn.Notify_Teleported();
+                            pawn.drawer?.renderer?.SetAllGraphicsDirty();
+                        }
+                        catch
+                        {
+                        }
+                    }
                     else if (parent != null && !parent.TryAdd(pawn, false))
                     {
                         Log.Warning($"[Pawn Editor] Failed to add {pawn} to old parent {parent}.");
@@ -267,11 +277,35 @@ public static partial class PawnEditor
                         };
 
                         if (thing != null && GenPlace.TryFindPlaceSpotNear(thing.Position, Rot4.South, thing.MapHeld, pawn, false, out var spot))
+                        {
                             GenSpawn.Spawn(pawn, spot, thing.MapHeld, Rot4.South, WipeMode.VanishOrMoveAside, true);
+                            try
+                            {
+                                pawn.Notify_Teleported();
+                                pawn.drawer?.renderer?.SetAllGraphicsDirty();
+                            }
+                            catch
+                            {
+                            }
+                        }
                     }
                     if (Pregame) Find.GameInitData.startingPossessions.Add(pawn, new());
+
+                    if (!Pregame && originalFaction != null && pawn.Faction != originalFaction)
+                        pawn.SetFaction(originalFaction);
+
                     // TabWorker<Pawn>.Notify_OpenedDialog(); should recache tables?
                 }
+            });
+
+            yield return new LoadItem("PawnEditor.LoadPawnAsClone".Translate(), () =>
+            {
+                var pawn = new Pawn();
+                SaveLoadUtility.LoadItem(pawn, p =>
+                {
+                    var stableClone = CreateStableDuplicateOrSelf(p);
+                    AddPawn(stableClone, selectedCategory).HandleResult();
+                }, typePostfix: selectedCategory.ToString());
             });
         }
 

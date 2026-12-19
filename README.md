@@ -13,6 +13,7 @@
 | `StockpileRankingSafePatch` | Prefix-based guards to prevent errors | "Sequence contains no elements" loop |
 | `NeuralSuperchargerOwnershipFix` | Deduplicates pawns/buildings on game load | "register the same load ID twice" |
 | `CrossRefStabilityFix` | XML fallback defs and cross-reference cleanup | Missing defs, cross-ref errors |
+| `ColonyGroupsHealthBarFix` | Recreates [LTO] Colony Groups' health bar texture when it is missing | "null texture passed to GUI.DrawTexture" spam and FPS drop with injured colonists |
 
 ### Tracking Docs
 - `docs/problems.md` -> open + historical problem signatures

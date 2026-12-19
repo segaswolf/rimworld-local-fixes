@@ -17,6 +17,8 @@ public static partial class SaveLoadUtility
     private static ILoadReferenceable currentItem;
     private static Pawn currentPawn;
     private static readonly HashSet<ILoadReferenceable> savedItems = new();
+    private static readonly FieldInfo needJoyTolerancesField = AccessTools.Field(typeof(Need_Joy), "tolerances");
+    private static readonly Type joyToleranceSetType = AccessTools.TypeByName("RimWorld.JoyToleranceSet");
     public static bool UseRandomFactionOnSave = false;
 
     public static MethodInfo ReferenceLook = AccessTools.FirstMethod(typeof(Scribe_References),
@@ -156,6 +158,10 @@ public static partial class SaveLoadUtility
             }
 
             Scribe.loader.FinalizeLoading();
+
+            if (item is Pawn loadedPawn)
+                SanitizeLoadedPawn(loadedPawn);
+
             savedItems.Clear();
             loadInfo.Clear();
             currentlyWorking = false;
@@ -166,7 +172,14 @@ public static partial class SaveLoadUtility
             if (playing)
                 Current.ProgramState = ProgramState.Playing;
 
-            PawnEditor.Notify_PointsUsed();
+            try
+            {
+                PawnEditor.Notify_PointsUsed();
+            }
+            catch (Exception ex)
+            {
+                Log.Error($"[Pawn Editor] Failed to refresh points after loading item '{type}'. {ex}");
+            }
 
             //cleanup loading with random faction
             if (item is Pawn)
@@ -184,6 +197,54 @@ public static partial class SaveLoadUtility
 
             }
         }));
+    }
+
+    private static void SanitizeLoadedPawn(Pawn pawn)
+    {
+        try
+        {
+            var needs = pawn?.needs?.AllNeeds;
+            if (needs != null)
+            {
+                needs.RemoveAll(n => n == null);
+                foreach (var need in needs)
+                {
+                    if (need is not Need_Joy joyNeed) continue;
+                    if (needJoyTolerancesField == null || joyToleranceSetType == null) continue;
+                    if (needJoyTolerancesField.GetValue(joyNeed) != null) continue;
+
+                    object tolerances = null;
+                    try
+                    {
+                        tolerances = Activator.CreateInstance(joyToleranceSetType, pawn);
+                    }
+                    catch
+                    {
+                        tolerances = Activator.CreateInstance(joyToleranceSetType);
+                    }
+
+                    if (tolerances != null)
+                        needJoyTolerancesField.SetValue(joyNeed, tolerances);
+                }
+
+                pawn.needs.AddOrRemoveNeedsAsAppropriate();
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warning($"[Pawn Editor] Failed to sanitize loaded pawn needs for {pawn?.LabelCap ?? "<null>"}: {ex.Message}");
+        }
+
+        try
+        {
+            var relations = pawn?.relations?.DirectRelations;
+            if (relations != null)
+                relations.RemoveAll(r => r.otherPawn == null);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning($"[Pawn Editor] Failed to sanitize loaded pawn relations for {pawn?.LabelCap ?? "<null>"}: {ex.Message}");
+        }
     }
 
     private static void ApplyPatches()

@@ -29,6 +29,8 @@ public class PawnEditorMod : Mod
             postfix: new(typeof(StartingThingsManager), nameof(StartingThingsManager.RestoreScenario)));
         Harm.Patch(AccessTools.Method(typeof(DebugWindowsOpener), nameof(DebugWindowsOpener.DevToolStarterOnGUI)),
             new(GetType(), nameof(Keybind)));
+        Harm.Patch(AccessTools.Method(typeof(Pawn_RelationsTracker), nameof(Pawn_RelationsTracker.CompatibilityWith)),
+            transpiler: new(typeof(SaveLoadUtility), nameof(SaveLoadUtility.UseCompatibilitySeedInCompatibilityWith)));
 
         LongEventHandler.ExecuteWhenFinished(delegate
         {
