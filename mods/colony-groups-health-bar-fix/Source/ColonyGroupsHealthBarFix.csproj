@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Same build layout as RimDiagnostics: compiles into ..\1.6\Assemblies; build-and-deploy.ps1 copies the mod. -->
+
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AssemblyName>ColonyGroupsHealthBarFix</AssemblyName>
+    <RootNamespace>ColonyGroupsHealthBarFix</RootNamespace>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>..\1.6\Assemblies</OutputPath>
+    <DebugType>none</DebugType>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Compile-only: in game, the assemblies RimWorld and the Harmony mod already loaded are used. -->
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.6.4489-beta">
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </PackageReference>
+    <PackageReference Include="Lib.Harmony" Version="2.3.3">
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+</Project>

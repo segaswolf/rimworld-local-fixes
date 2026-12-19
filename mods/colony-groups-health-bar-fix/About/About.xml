@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>Colony Groups Health Bar Fix (Local)</name>
+  <author>Segas Wolf</author>
+  <packageId>localfix.colonygroups.healthbar</packageId>
+  <supportedVersions>
+    <li>1.6</li>
+  </supportedVersions>
+  <description>## Colony Groups Health Bar Fix
+
+### Problem
+[LTO] Colony Groups draws a red health bar under an injured colonist's name with its own texture,
+GenMapUIOptimized.OverlayHealthTex. When that texture is null (never created, or destroyed later),
+every colonist bar redraw logs "null texture passed to GUI.DrawTexture": hundreds of lines per
+second while anyone is injured, and a noticeable FPS drop. Traced with RimDiagnostics.
+
+### Fix
+Before Colony Groups draws a pawn label, checks that texture and recreates it if it is missing.
+The health bar then draws as intended. Does nothing if Colony Groups isn't active.
+
+Remove once Colony Groups fixes it upstream.</description>
+  <modDependencies>
+    <li>
+      <packageId>brrainz.harmony</packageId>
+      <displayName>Harmony</displayName>
+    </li>
+  </modDependencies>
+  <loadAfter>
+    <li>brrainz.harmony</li>
+    <li>DerekBickley.LTOColonyGroupsFinal</li>
+  </loadAfter>
+</ModMetaData>

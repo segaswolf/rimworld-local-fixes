@@ -1,0 +1,7 @@
+C:\Git\rimworld-local-fixes\mods\colony-groups-health-bar-fix\1.6\Assemblies\ColonyGroupsHealthBarFix.dll
+C:\Git\rimworld-local-fixes\mods\colony-groups-health-bar-fix\Source\obj\Release\ColonyGroupsHealthBarFix.csproj.AssemblyReference.cache
+C:\Git\rimworld-local-fixes\mods\colony-groups-health-bar-fix\Source\obj\Release\ColonyGroupsHealthBarFix.GeneratedMSBuildEditorConfig.editorconfig
+C:\Git\rimworld-local-fixes\mods\colony-groups-health-bar-fix\Source\obj\Release\ColonyGroupsHealthBarFix.AssemblyInfoInputs.cache
+C:\Git\rimworld-local-fixes\mods\colony-groups-health-bar-fix\Source\obj\Release\ColonyGroupsHealthBarFix.AssemblyInfo.cs
+C:\Git\rimworld-local-fixes\mods\colony-groups-health-bar-fix\Source\obj\Release\ColonyGroupsHealthBarFix.csproj.CoreCompileInputs.cache
+C:\Git\rimworld-local-fixes\mods\colony-groups-health-bar-fix\Source\obj\Release\ColonyGroupsHealthBarFix.dll
